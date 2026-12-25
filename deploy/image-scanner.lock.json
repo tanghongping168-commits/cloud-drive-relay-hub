@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "image": "ghcr.io/aquasecurity/trivy@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c",
+  "version": "0.76.1",
+  "reviewed_on": "2026-10-23",
+  "mode": "Download public vulnerability data without mounting project data, then scan the local image archive with network disabled. Retain and block every finding, including LOW and MEDIUM. No advisory exceptions."
+}

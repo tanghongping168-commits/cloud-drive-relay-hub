@@ -1,0 +1,11 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./tailwind-compat.css";
+@import "./tailwind-admin.css";
+@source "../templates/**/*.html";
+@source "../themes/**/*.html";
+@source "../static/js/**/*.js";
+@source "../themes/**/*.js";
+@source inline("{hover:,dark:,}{bg,text,border}-{slate,gray,red,green,blue,indigo,amber,emerald,yellow,purple,orange}-{50,{100..900..100}}");

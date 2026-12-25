@@ -1,0 +1,113 @@
+# Python 编译文件与缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# 虚拟环境
+.venv/
+venv/
+env/
+ENV/
+
+# 项目运行时数据与日志
+data/
+logs/
+*.log
+
+# 数据库文件
+*.db
+*.sqlite
+*.sqlite3
+
+# 环境变量与敏感配置（保留示例文件）
+.env
+.env.*
+!.env.example
+**/*.env
+**/*.env.*
+!**/*.env.example
+
+# 测试与覆盖率
+.pytest_cache/
+.coverage
+htmlcov/
+source-health-report.json
+
+# 操作系统临时文件
+.DS_Store
+Thumbs.db
+
+# 常见 IDE 与编辑器缓存
+.idea/
+.vscode/
+*.swp
+*~
+*.bak
+*.tmp
+*.original.*
+
+# AI 助手私有配置与技能
+.agents/
+node_modules/
+output/
+.playwright-cli/
+
+# === Standardized Security & Build Exclusions ===
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.cookie
+
+# Local Runtime Data & Databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+.data/
+.local/
+logs/
+*.log
+tmp/
+temp/
+backup/
+backups/
+
+# Dependencies & Caches
+node_modules/
+.pnpm-store/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.turbo/
+.playwright-cli/
+
+# Build & Release Artifacts
+dist/
+build/
+out/
+.next/
+.next-*/
+*.tsbuildinfo
+output/
+artifacts/
+releases/
+*.zip
+*.tar.gz
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

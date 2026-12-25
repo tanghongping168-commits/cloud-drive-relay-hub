@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "image": "docker.io/library/python@sha256:aa6a96bb556a9088ad5d8d600b07b64a1255f9c8b0ebe769231d312b63596e51",
+  "source_tag": "docker.io/library/python:3.11.17-alpine3.24",
+  "platform": "linux/amd64",
+  "os": "alpine",
+  "os_version": "3.24",
+  "python": "3.11.17",
+  "reviewed_on": "2026-10-23",
+  "scope": "Official CPython Alpine/musl amd64 manifest. Application wheels and SQLite remain hash locked; actual runtime image must pass the all-severity gate. Target host and real providers remain separate acceptance gates."
+}

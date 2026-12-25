@@ -1,0 +1,131 @@
+name: pan-relay-distribution
+
+x-runtime: &runtime
+  image: ${PAN_RELAY_RELEASE_IMAGE:?Provide a reviewed immutable application image digest}
+  user: "10001:10001"
+  init: true
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 256
+  stop_grace_period: 180s
+  tmpfs: ["/tmp:rw,noexec,nosuid,size=128m,mode=1777"]
+  secrets: [pan_relay_runtime]
+  environment:
+    RELEASE_IMAGE: ${PAN_RELAY_RELEASE_IMAGE:?Immutable digest required}
+    SQLITE_DB_PATH: /app/data/pan_relay.db
+    DISTRIBUTION_DB_PATH: /app/data/pan_relay.db
+    RELEASE_WEB_PORT: ${PAN_RELAY_WEB_PORT:-5004}
+    RELEASE_PERMISSION_PORT: ${PAN_RELAY_PERMISSION_PORT:-5008}
+  volumes:
+    - type: bind
+      source: ${PAN_RELAY_DATA_DIR:?Existing migrated state directory required}
+      target: /app/data
+      bind: {create_host_path: false}
+    - type: bind
+      source: ${PAN_RELAY_LOG_DIR:?Existing log directory required}
+      target: /app/logs
+      bind: {create_host_path: false}
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+  healthcheck: {disable: true}
+
+services:
+  web:
+    <<: *runtime
+    network_mode: host
+    command: [web]
+    volumes:
+      - type: bind
+        source: ${PAN_RELAY_DATA_DIR:?Existing state directory required}
+        target: /app/data
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${PAN_RELAY_LOG_DIR:?Existing log directory required}
+        target: /app/logs
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${PAN_RELAY_UPLOAD_DIR:?Existing upload directory required}
+        target: /app/static/uploads
+        bind: {create_host_path: false}
+    healthcheck:
+      test: [CMD, python, -c, "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('RELEASE_WEB_PORT','5004')+'/internal/readyz',timeout=3).close()"]
+      interval: 20s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+  delivery:
+    <<: *runtime
+    profiles: [distribution]
+    command: [delivery]
+    healthcheck: &delivery_health
+      disable: false
+      test: [CMD, python, scripts/check_worker_health.py, --role, delivery]
+      interval: 20s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    depends_on: {web: {condition: service_healthy}}
+  maintenance:
+    <<: *runtime
+    profiles: [distribution]
+    command: [maintenance]
+    healthcheck:
+      <<: *delivery_health
+      test: [CMD, python, scripts/check_worker_health.py, --role, maintenance]
+    depends_on: {web: {condition: service_healthy}}
+  notifications:
+    <<: *runtime
+    profiles: [distribution]
+    command: [notifications]
+    healthcheck:
+      <<: *delivery_health
+      test: [CMD, python, scripts/check_worker_health.py, --role, notifications]
+    depends_on: {web: {condition: service_healthy}}
+  domain-worker:
+    <<: *runtime
+    profiles: [domains]
+    command: [domains]
+    healthcheck:
+      <<: *delivery_health
+      test: [CMD, python, scripts/check_worker_health.py, --role, domains]
+    depends_on: {web: {condition: service_healthy}}
+  tls-permission:
+    <<: *runtime
+    profiles: [domains]
+    network_mode: host
+    command: [permission]
+    healthcheck:
+      <<: *delivery_health
+      test: [CMD, python, -c, "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('RELEASE_PERMISSION_PORT','5008')+'/healthz',timeout=3).close()"]
+    depends_on: {web: {condition: service_healthy}}
+  scheduler:
+    <<: *runtime
+    profiles: [scheduler]
+    command: [scheduler]
+    healthcheck:
+      <<: *delivery_health
+      test: [CMD, python, scripts/check_worker_health.py, --role, scheduler]
+    depends_on: {web: {condition: service_healthy}}
+  cleanup:
+    <<: *runtime
+    profiles: [cleanup]
+    command: [cleanup]
+    healthcheck:
+      <<: *delivery_health
+      test: [CMD, python, scripts/check_worker_health.py, --role, cleanup]
+    depends_on: {web: {condition: service_healthy}}
+  report-worker:
+    <<: *runtime
+    profiles: [reports]
+    command: [reports]
+    healthcheck:
+      <<: *delivery_health
+      test: [CMD, python, scripts/check_worker_health.py, --role, reports]
+    depends_on: {web: {condition: service_healthy}}
+
+secrets:
+  pan_relay_runtime:
+    file: ${PAN_RELAY_RUNTIME_FILE:?Existing private runtime file required}

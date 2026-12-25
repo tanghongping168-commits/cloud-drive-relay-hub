@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "TAILWIND4-BUILD-20261021",
+  "tailwind_version": "4.3.3",
+  "allow_vulnerabilities": false,
+  "snapshots": {
+    "package.json": "38b3a598b5e0151e85360b30b5b4ca7542cedce58d2f4476f11d7dbb91c63db0",
+    "package-lock.json": "1e973aaa3c25580cc8fec8ab9280d409cd2e1511af48684aac1c05cf7d617cea",
+    "scripts/build_css.cjs": "fcca1411ed282f613db32ba01ee0300117e519016304a2b369736efba2cbcca7",
+    "scripts/compile_css.cjs": "dfb729382a55a54d63a3450c59faa192816e55e133e878342d3069d12f8da235",
+    "assets/tailwind.css": "6c74bb5629f6febb3e2cedebac2030ba374813d7e01bf13ab52deec55909fe79",
+    "assets/tailwind-public.css": "173473e88109895c46c0e4063a4559c40853199782d4a25e03921d228cd024ba",
+    "assets/tailwind-compat.css": "340ef7734e060e2024fe31b57d751b24795f1d1b669c65fcadc25324958a6d7f",
+    "assets/tailwind-admin.css": "8b8314408ceec2fed7a6f92100652bf5d469ac5956dbe70c696f232dd6e1daf3",
+    ".dockerignore": "d37d829ef3afdd98357e58cd906e93e2f01fb3e1aeb89a3c685e46bc0f458548",
+    "Dockerfile": "ec0a8d3ed52a342530050d8c0c840ac0a64df0385e28f11b8bae04932a858628",
+    "deploy/Dockerfile.distribution": "397408fb265c7f19dc15a8c7a97dd6f297d58a5ae4e20044a3e4179b57b99221"
+  },
+  "notes": "Explicit owner authorization for v4. Official Node compiler and Oxide scanner only, no CLI/watcher, no advisory exceptions. Review any boundary/dependency drift. No scheduled checks. 2026-10-24: reviewed Alpine runtime Dockerfile; application-only COPY boundary still excludes Node/build packages. 2026-10-28: reviewed the two recursive .dockerignore patterns excluding nested host bytecode; update only that snapshot after the runtime-root regression checks. Dependency, compiler, CSS and Dockerfile snapshots remain unchanged."
+}

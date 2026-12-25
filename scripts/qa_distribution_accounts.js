@@ -1,0 +1,56 @@
+async (page) => {
+  const origin = new URL(page.url()).origin;
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  await page.context().clearCookies();
+  await page.setViewportSize({width: 1440, height: 1000});
+  await page.goto(origin+"/agent");
+  await page.getByRole("tab", {name: "注册开店"}).click();
+  await page.getByRole("textbox", {name: "用户名", exact: true}).fill("accounts." + Date.now());
+  await page.getByRole("textbox", {name: "密码", exact: true}).fill("Isolated-Account-Review-2026");
+  await page.getByRole("button", {name: "注册开店", exact: true}).click();
+  await page.getByRole("button", {name: "添加网盘账号"}).waitFor();
+  await page.getByRole("button", {name: "添加网盘账号"}).click();
+  await page.getByLabel("网盘平台").selectOption({label: "夸克网盘"});
+  await page.getByRole("textbox", {name: "账号备注", exact: true}).fill("验收账号");
+  await page.getByRole("textbox", {name: "网盘凭证", exact: true}).fill("ISOLATED-QA-SECRET-NOT-A-REAL-CREDENTIAL");
+  const creation = page.waitForResponse((response) => response.url().endsWith("/agent-api/v1/accounts") && response.request().method() === "POST");
+  await page.getByRole("button", {name: "保存账号", exact: true}).click();
+  const response = await creation;
+  assert(response.status() === 201, "Account creation API failed");
+  assert(!(await response.text()).includes("ISOLATED-QA-SECRET"), "API reflected private credentials");
+  await page.locator(".account-row").getByText("验收账号", {exact: true}).waitFor();
+  assert(await page.getByText("夸克网盘 · 待检测", {exact: true}).isVisible(), "Untested account presented as valid");
+  await page.getByRole("button", {name: "修改账号", exact: true}).click();
+  assert(await page.getByRole("textbox", {name: "网盘凭证", exact: true}).inputValue() === "", "Credential exposed to editor");
+  assert(await page.getByLabel("网盘平台").isDisabled(), "Platform identity is editable");
+  await page.getByRole("textbox", {name: "账号备注", exact: true}).fill("验收账号修改后");
+  await page.getByRole("checkbox", {name: "启用账号"}).uncheck();
+  await page.getByRole("button", {name: "保存账号", exact: true}).click();
+  await page.getByText("夸克网盘 · 已停用", {exact: true}).waitFor();
+  assert(await page.getByRole("button", {name: "检测账号", exact: true}).isDisabled(), "Disabled account still inspectable");
+  await page.reload();
+  await page.locator(".account-row").getByText("验收账号修改后", {exact: true}).waitFor();
+  assert(!(await page.locator("body").textContent()).includes("ISOLATED-QA-SECRET"), "Secret leaked into UI");
+  await page.screenshot({path: "output/playwright/distribution-accounts-desktop.png", fullPage: true});
+  await page.setViewportSize({width: 390, height: 844});
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Mobile horizontal overflow");
+  await page.getByRole("button", {name: "修改账号", exact: true}).click();
+  await page.screenshot({path: "output/playwright/distribution-accounts-mobile.png", fullPage: true});
+  await page.getByRole("button", {name: "取消", exact: true}).click();
+  await page.getByRole("button", {name: "删除账号", exact: true}).click();
+  await page.getByRole("dialog").waitFor();
+  await page.getByRole("dialog").getByRole("button", {name: "取消", exact: true}).click();
+  assert(await page.locator(".account-row").count() === 1, "Cancel deleted account");
+  await page.getByRole("button", {name: "删除账号", exact: true}).click();
+  await page.getByRole("button", {name: "确认删除", exact: true}).click();
+  await page.getByText("暂无网盘账号", {exact: true}).waitFor();
+  await page.reload();
+  await page.getByText("暂无网盘账号", {exact: true}).waitFor();
+  assert(errors.length === 0, "Browser errors: " + errors.join("; "));
+  return {passed: true, realLocalAPI: true, create: true, edit: true, disable: true,
+    deleteCancel: true, delete: true, reloadPersistence: true, credentialNotExposed: true,
+    mobileOverflow: false, browserErrors: errors.length, liveProviderTest: false};
+}

@@ -1,0 +1,14 @@
+{
+  "id": "cinema",
+  "name": "模板 3 · 影视精选风",
+  "version": "1.1.0",
+  "author": "Pan-Relay",
+  "description": "影视资源搜索首页，展示热搜词与站长精选资源。",
+  "preview": "/themes/cinema/assets/preview.webp",
+  "features": [
+    "光影精选风格的影视搜索首页",
+    "展示站内真实搜索热词",
+    "展示站长精选的网盘资源",
+    "支持网盘资源封面"
+  ]
+}

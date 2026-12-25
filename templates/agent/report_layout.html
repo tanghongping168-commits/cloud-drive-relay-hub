@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}经营记录{% endblock %} - {{ site_name }}</title>
+  <link rel="icon" href="{{ url_for('static',filename='images/favicon.ico') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='css/agent.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='vendor/fontawesome/css/all.min.css') }}?v=6.4.2">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header><a href="/agent"><img src="{{ url_for('static',filename='images/favicon.ico') }}" width="28" height="28" alt=""> {{ site_name }}</a><a href="/agent">返回工作台</a></header>
+  <main>{% block content %}{% endblock %}</main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "pan-relay-assets",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/resource-import.test.cjs tests/agent-qr.test.cjs tests/local-qr.test.cjs tests/selector-parser.test.cjs tests/build-css.test.cjs tests/node-audit.test.cjs tests/delivery-client.test.cjs tests/report-exports.test.cjs",
+    "build:css": "node scripts/build_css.cjs",
+    "audit:node": "node scripts/audit_node.cjs"
+  },
+  "devDependencies": {
+    "tailwindcss": "4.3.3",
+    "@tailwindcss/node": "4.3.3",
+    "@tailwindcss/oxide": "4.3.3",
+    "postcss": "8.5.30",
+    "postcss-selector-parser": "7.1.6",
+    "yaml": "2.9.1"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "license": "UNLICENSED"
+}

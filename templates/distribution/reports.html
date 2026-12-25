@@ -1,0 +1,41 @@
+{% extends 'admin_layout.html' if is_admin else 'agent/report_layout.html' %}
+{% set active_page = 'distribution' %}
+{% block title %}经营记录{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='css/distribution_reports.css') }}">{% endblock %}
+{% block content %}
+<div id="distribution-reports" data-admin="{{ 'true' if is_admin else 'false' }}" data-export-owner="{{ export_owner }}" data-export-csrf="{{ export_csrf }}">
+  <div class="report-heading"><h1>经营记录</h1><a href="{{ '/admin/distribution' if is_admin else '/agent' }}">返回{{ '分销管理' if is_admin else '代理工作台' }}</a></div>
+  {% if export_demo %}<p role="status">隔离验收：仅合成数据，非生产服务</p>{% endif %}
+  {% if export_review %}<p role="status">隔离故障验收：后台生成暂停；首次提交模拟返回 503</p>{% endif %}
+  <p id="report-message" role="status" aria-live="polite"></p>
+  <form id="report-filter">
+    {% if is_admin %}<label id="report-tenant-field">代理标识<input name="tenant_id" maxlength="64" autocomplete="off" placeholder="全部代理"></label>{% endif %}
+    <label>起始日期（UTC）<input type="date" name="start"></label>
+    <label>结束日期（UTC）<input type="date" name="end"></label>
+    <label>记录类型<select name="dataset"><option value="deliveries">领取记录</option><option value="ledger">积分流水</option>{% if is_admin %}<option value="actions">总站操作审计</option>{% endif %}</select></label>
+    <label id="report-status-field">领取状态<select name="status"><option value="">全部状态</option><option value="pending">处理中</option><option value="succeeded">成功</option><option value="failed">失败</option><option value="reconciliation">待核对</option></select></label>
+    <label id="report-mode-field">链接归属<select name="mode"><option value="">全部归属</option><option value="agent">代理</option><option value="platform">总站</option><option value="original">原链</option></select></label>
+    <label id="report-kind-field" hidden>流水类型<select name="kind"><option value="">全部类型</option><option value="recharge">充值</option><option value="reserve">冻结</option><option value="capture">消费</option><option value="release">释放</option><option value="reversal">冲正</option><option value="adjustment">调整</option></select></label>
+    <div class="report-commands"><button type="submit">查询</button><button type="button" id="report-reset">全部历史</button><button type="button" id="report-export" title="下载当前筛选记录 CSV"><i class="fas fa-download" aria-hidden="true"></i> 导出 CSV</button></div>
+  </form>
+  <section id="report-summary-section" aria-labelledby="report-summary-title">
+    <h2 id="report-summary-title">期间汇总（全部状态与类型）</h2><p id="report-period"></p>
+    <dl id="report-summary"></dl>
+    <div class="report-table"><table><caption>期间创建的领取，截至查询时的状态</caption><thead><tr><th>状态</th><th>归属</th><th>次数</th></tr></thead><tbody id="report-groups"></tbody></table></div>
+  </section>
+  <section aria-labelledby="report-history-title">
+    <h2 id="report-history-title">历史明细</h2>
+    <div class="report-table"><table><thead id="report-columns"></thead><tbody id="report-rows"></tbody></table></div>
+    <div class="report-pagination"><button type="button" id="report-latest">最新记录</button><button type="button" id="report-previous" disabled>上一页</button><span id="report-page" role="status"></span><button type="button" id="report-next" disabled>下一页</button></div>
+  </section>
+  {% if export_enabled %}
+  <section id="report-exports" aria-labelledby="report-exports-title">
+    <div class="report-heading"><h2 id="report-exports-title">后台导出</h2><div class="report-commands"><button type="button" id="export-create">后台导出</button><button type="button" id="export-abandon" hidden>放弃重试</button><button type="button" id="export-refresh" title="刷新导出任务" aria-label="刷新导出任务"><i class="fas fa-rotate-right" aria-hidden="true"></i></button></div></div>
+    <p id="export-message" role="status" aria-live="polite"></p>
+    <div class="report-table"><table><thead><tr><th>创建时间（UTC）</th><th>记录类型</th><th>状态</th><th>行数</th><th>到期时间（UTC）</th><th>操作</th></tr></thead><tbody id="export-rows"></tbody></table></div>
+    <div class="report-pagination"><button type="button" id="export-older" disabled>更早任务</button></div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}{% if export_enabled %}<script src="{{ url_for('static',filename='js/report_exports.js',v='20261022') }}" defer></script>{% endif %}<script src="{{ url_for('static',filename='js/distribution_reports.js',v='20261022') }}" defer></script>{% endblock %}

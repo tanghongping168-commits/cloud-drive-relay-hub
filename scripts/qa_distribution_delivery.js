@@ -1,0 +1,76 @@
+async (page) => {
+  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  const errors = [];
+  const qrRequests = [];
+  const current = new URL(page.url());
+  const local = ['127.0.0.1', 'localhost'].includes(current.hostname) || current.hostname.endsWith('.shops.localhost');
+  const port = local && current.port ? current.port : '5006';
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('request', (request) => { if (/qrserver|api\.qr/.test(request.url())) qrRequests.push(request.url()); });
+  const state = async () => (await page.request.get(`http://127.0.0.1:${port}/qa-state`)).json();
+  await page.context().clearCookies();
+  const completed = [];
+  for (const theme of ['classic', 'aurora', 'cinema']) {
+    await page.setViewportSize({width: 1440, height: 1000});
+    const url = `http://${theme}.shops.localhost:${port}/?q=${encodeURIComponent('开发验收')}`;
+    const discovery = page.waitForResponse((response) => /\/shop-api\/v1\/search(?:\/stream)?\?/.test(response.url()));
+    await page.goto(url, {waitUntil: 'domcontentloaded'});
+    const searchBody = await (await discovery).text();
+    assert(!searchBody.includes('qa-source') && !searchBody.includes('source_url'), 'Search leaked source link');
+    await page.getByRole('button', {name: '获取资源', exact: true}).first().waitFor();
+    await page.screenshot({path: `output/playwright/distribution-${theme}-shop-desktop.png`, fullPage: true});
+    const before = await state();
+    let dropped = false;
+    let originalId;
+    await page.route('**/shop-api/v1/deliveries', async (route) => {
+      if (route.request().method() === 'POST' && !dropped) {
+        dropped = true;
+        const response = await route.fetch();
+        const body = await response.json();
+        originalId = body.data.delivery_id;
+        await route.abort('failed');
+      } else await route.continue();
+    });
+    await page.getByRole('button', {name: '获取资源', exact: true}).first().click();
+    await page.getByRole('button', {name: '重试', exact: true}).waitFor();
+    await page.reload({waitUntil: 'domcontentloaded'});
+    await page.getByText('资源已就绪', {exact: true}).waitFor();
+    await page.unroute('**/shop-api/v1/deliveries');
+    const saved = await page.evaluate(() => JSON.parse(sessionStorage.getItem('shop-pending-delivery-v1')));
+    assert(saved.deliveryId === originalId, 'Reload created another receipt');
+    const link = await page.getByLabel('资源链接', {exact: true}).inputValue();
+    assert(link.startsWith('https://pan.quark.cn/s/qa-owned-'), 'Not a simulated owned share');
+    const image = page.locator('#shopDeliveryQr');
+    await image.waitFor({state: 'visible'});
+    assert(await image.evaluate((node) => node.complete && node.naturalWidth > 40 && node.src.startsWith('data:image/')), 'Local QR failed');
+    await page.screenshot({path: `output/playwright/distribution-${theme}-delivery-desktop.png`, fullPage: true});
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {origin: new URL(url).origin});
+    for (let i = 0; i < 3; i++) await page.getByRole('button', {name: '复制链接', exact: true}).click();
+    assert((await state()).captures === before.captures + 1, 'Copy or response replay charged again');
+    await page.context().route('https://pan.quark.cn/s/qa-owned-*', (route) => route.fulfill({body: '<title>QA simulated share</title>'}));
+    const popup = page.waitForEvent('popup');
+    await page.getByRole('link', {name: '打开链接', exact: true}).click();
+    const opened = await popup;
+    await opened.waitForLoadState();
+    assert(opened.url() === link, 'Open used a different URL');
+    await opened.close();
+    await page.getByRole('button', {name: '关闭', exact: true}).click();
+    await page.getByRole('button', {name: '获取资源', exact: true}).first().click();
+    await page.getByText('资源已就绪', {exact: true}).waitFor();
+    const after = await state();
+    assert(after.captures === before.captures + 2, 'New explicit cached receive was not charged');
+    assert(after.deliveries === before.deliveries + 2, 'Unexpected extra receipt');
+    await page.setViewportSize({width: 390, height: 844});
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Mobile horizontal overflow');
+    await page.screenshot({path: `output/playwright/distribution-${theme}-delivery-mobile.png`, fullPage: true});
+    const box = await page.getByRole('dialog').boundingBox();
+    assert(box.x >= 0 && box.x + box.width <= 391, 'Dialog outside mobile viewport');
+    await page.getByRole('button', {name: '关闭', exact: true}).click();
+    await page.screenshot({path: `output/playwright/distribution-${theme}-shop-mobile.png`, fullPage: true});
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Long title overflow');
+    completed.push({theme, simulatedCloud: true, responseLossRecovery: true, localQr: true, copyNoCharge: true, newCachedDeliveryCharged: true});
+  }
+  assert(errors.length === 0, 'Browser errors: ' + errors.join('; '));
+  assert(qrRequests.length === 0, 'Delivery URL sent to external QR service');
+  return {passed: true, themes: completed, browserErrors: errors, externalQrRequests: qrRequests.length, liveCloudAcceptance: false};
+}

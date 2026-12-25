@@ -1,0 +1,46 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='css/shop_delivery.css') }}?v=4">
+<aside class="shop-support" aria-label="店铺信息">
+  {% if shop_main_entry %}<p class="shop-main-entry">更多资源：<a href="{{ shop_main_entry }}" rel="noopener">前往主站</a></p>{% endif %}
+  {% if shop_contact %}<p>联系店铺：{{ shop_contact }}</p>{% endif %}
+</aside>
+<dialog id="shopDeliveryDialog" class="shop-delivery-dialog" aria-labelledby="shopDeliveryTitle">
+  <header><h2 id="shopDeliveryTitle">获取资源</h2><button type="button" id="shopDeliveryClose" aria-label="关闭" title="关闭">&times;</button></header>
+  <p id="shopDeliveryResourceTitle"></p>
+  <p id="shopDeliveryStatus" role="status" aria-live="polite"></p>
+  <div id="shopDeliveryResult" hidden>
+    <p id="shopDeliveryExpiry"></p>
+    <textarea id="shopDeliveryUrl" readonly rows="3" aria-label="资源链接"></textarea>
+    <img id="shopDeliveryQr" hidden alt="资源二维码" width="200" height="200">
+    <div class="shop-delivery-actions"><button type="button" id="shopDeliveryCopy">复制链接</button><a id="shopDeliveryOpen" target="_blank" rel="noopener noreferrer">打开链接</a></div>
+  </div>
+  <button type="button" id="shopDeliveryRetry" hidden>重试</button>
+  <button type="button" id="shopDeliverySearch" class="shop-secondary-action" hidden>重新搜索</button>
+  <button type="button" id="shopDeliveryRenew" class="shop-secondary-action" hidden>发起新领取</button>
+</dialog>
+<dialog id="shopHistoryDialog" class="shop-delivery-dialog" aria-labelledby="shopHistoryTitle">
+  <header><h2 id="shopHistoryTitle">我的记录</h2><button type="button" id="shopHistoryClose" aria-label="关闭记录">&times;</button></header>
+  <div class="shop-history-nav" aria-label="记录类型">
+    <button type="button" id="shopHistoryDeliveries" aria-pressed="true">领取记录</button>
+    {% if shop_request_enabled %}<button type="button" id="shopHistoryRequests" aria-pressed="false">求片进度</button>{% endif %}
+    <button type="button" id="shopHistoryRefresh">刷新</button>
+  </div>
+  <p id="shopHistoryHint"></p>
+  <p id="shopHistoryStatus" role="status" aria-live="polite"></p>
+  <ol id="shopHistoryList"></ol>
+</dialog>
+{% if shop_request_enabled %}
+<dialog id="shopRequestDialog" class="shop-delivery-dialog" aria-labelledby="shopRequestTitle">
+  <header><h2 id="shopRequestTitle">提交求片</h2></header>
+  <form id="shopRequestForm">
+    <label>资源名称<input name="resource_name" maxlength="120" required autofocus></label>
+    <label>联系方式<input name="contact" maxlength="100" autocomplete="off"></label>
+    <label>需求说明<textarea name="note" maxlength="500" rows="3"></textarea></label>
+    <p>联系方式和说明为选填，由总站处理。</p>
+    <p id="shopRequestStatus" role="status" aria-live="polite"></p>
+    <button type="button" id="shopRequestProgress" class="shop-secondary-action" hidden>查看求片进度</button>
+    <div class="shop-delivery-actions"><button type="button" id="shopRequestClose">关闭</button><button type="submit">提交需求</button></div>
+  </form>
+</dialog>
+{% endif %}
+<script src="{{ url_for('static', filename='vendor/qrcode-generator/qrcode.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/delivery_client.js') }}?v=20261212" defer></script>

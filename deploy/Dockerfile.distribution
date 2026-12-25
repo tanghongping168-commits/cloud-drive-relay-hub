@@ -1,0 +1,63 @@
+ARG PYTHON_BASE_IMAGE
+FROM ${PYTHON_BASE_IMAGE} AS sqlite-native
+ARG PYTHON_BASE_IMAGE
+WORKDIR /native-build
+RUN python -c "import os,re; assert re.fullmatch(r'.+@sha256:[a-f0-9]{64}',os.environ.get('PYTHON_BASE_IMAGE','')), 'Pinned base image required'" \
+    && apk upgrade --no-cache && apk add --no-cache gcc musl-dev
+COPY scripts/prepare_sqlite_runtime.py ./scripts/
+COPY deploy/sqlite-runtime.lock.json ./deploy/
+RUN python scripts/prepare_sqlite_runtime.py linux-library --output /opt/pan-sqlite
+
+FROM ${PYTHON_BASE_IMAGE} AS application-build
+ARG PYTHON_BASE_IMAGE
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TZ=Asia/Shanghai LD_LIBRARY_PATH=/opt/pan-sqlite/lib
+COPY --from=sqlite-native /opt/pan-sqlite/lib/ /opt/pan-sqlite/lib/
+COPY --from=sqlite-native /opt/pan-sqlite/runtime-receipt.json /opt/pan-sqlite/runtime-receipt.json
+COPY deploy/sqlite-runtime.lock.json /opt/pan-sqlite/sqlite-runtime.lock.json
+RUN python -I -c "import json,sqlite3; p=json.load(open('/opt/pan-sqlite/sqlite-runtime.lock.json')); c=sqlite3.connect(':memory:'); assert sqlite3.sqlite_version==p['version'] and c.execute('select sqlite_source_id()').fetchone()[0]==p['source_id'], 'Pinned SQLite was not loaded'; c.close()"
+RUN python -c "import os,re,sys; assert re.fullmatch(r'.+@sha256:[a-f0-9]{64}',os.environ.get('PYTHON_BASE_IMAGE','')), 'Pinned base image required'; assert sys.version_info[:2] == (3,11) and sys.version_info >= (3,11,15), 'Reviewed Python 3.11.15+ base required'"
+RUN apk upgrade --no-cache \
+    && apk add --no-cache tzdata ca-certificates 'libssl3>=3.5.9-r1' 'libcrypto3>=3.5.9-r1'
+COPY requirements.txt requirements.lock requirements-build.txt requirements-build.lock ./
+RUN python -m pip install --no-cache-dir --disable-pip-version-check --index-url https://pypi.org/simple \
+    --require-hashes --only-binary=:all: -r requirements-build.lock -r requirements-build.txt \
+    && python -m pip install --no-cache-dir --disable-pip-version-check --index-url https://pypi.org/simple \
+    --require-hashes --only-binary=:all: -r requirements.lock -r requirements.txt \
+    && python -m pip check \
+    && addgroup -g 10001 panrelay \
+    && adduser -D -H -u 10001 -G panrelay -s /sbin/nologin panrelay
+COPY app.py serve.py run_*.py schema_sqlite.sql schema_distribution.sql LICENSE THIRD-PARTY-NOTICES.md ./
+COPY src/ ./src/
+COPY templates/ ./templates/
+COPY themes/ ./themes/
+COPY static/css/ ./static/css/
+COPY static/js/ ./static/js/
+COPY static/images/ ./static/images/
+COPY static/vendor/ ./static/vendor/
+COPY scripts/migrate_distribution.py scripts/distribution_preflight.py scripts/distribution_restore_rehearsal.py scripts/distribution_delivery_ops.py scripts/distribution_cleanup_ops.py scripts/rotate_agent_credentials.py scripts/validate_distribution_manifest.py ./scripts/
+COPY scripts/check_worker_health.py scripts/distribution_monitor.py ./scripts/
+RUN mkdir -p /app/data /app/logs /app/static/uploads \
+    && chown -R 10001:10001 /app/data /app/logs /app/static/uploads
+USER 10001:10001
+ENTRYPOINT ["python", "run_distribution_release.py"]
+CMD ["web"]
+
+# Installing dependencies and validating their hashes belong to the build.
+# Drop their bundled obsolete libraries from the executable release filesystem.
+FROM application-build AS runtime-root
+USER root
+COPY scripts/build_runtime_root.py ./scripts/
+RUN apk add --no-cache binutils \
+    && python -m pip uninstall --yes pip setuptools \
+    && rm -rf /usr/local/lib/python3.11/ensurepip \
+    && python -I -c "import importlib.util,json,sqlite3; assert importlib.util.find_spec('pip') is None and importlib.util.find_spec('setuptools') is None; p=json.load(open('/opt/pan-sqlite/sqlite-runtime.lock.json')); assert sqlite3.sqlite_version==p['version'] and sqlite3.connect(':memory:').execute('select sqlite_source_id()').fetchone()[0]==p['source_id']"
+RUN python scripts/build_runtime_root.py --output /opt/pan-runtime-root
+
+FROM scratch AS production
+COPY --from=runtime-root /opt/pan-runtime-root /
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 TZ=Asia/Shanghai LANG=C.UTF-8 HOME=/nonexistent LD_LIBRARY_PATH=/opt/pan-sqlite/lib PATH=/usr/local/bin:/usr/bin:/bin
+USER 10001:10001
+ENTRYPOINT ["python", "run_distribution_release.py"]
+CMD ["web"]

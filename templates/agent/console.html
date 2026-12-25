@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>代理管理 - {{ site_name }}</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/agent.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/agent_domains.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/agent_qr.css') }}">
+  <script defer src="{{ url_for('static', filename='vendor/qrcode-generator/qrcode.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/agent_qr.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/agent_console.js') }}?v=20261212"></script>
+</head>
+<body data-agent-session="{{ 'present' if has_agent_session else 'absent' }}">
+  <header><a href="/"><img src="{{ url_for('static', filename='images/favicon.ico') }}" width="28" height="28" alt=""> {{ site_name }}</a><span>代理管理</span><button id="logout" hidden>退出登录</button></header>
+  <main>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <section id="auth">
+      <h1>代理账号</h1>
+      <button id="profile-retry" type="button" hidden>重新打开工作台</button>
+      <div id="auth-inputs">
+      <div class="modes" role="tablist" aria-label="账号操作">
+        <button id="mode-login" role="tab" aria-selected="true" aria-controls="auth-form">登录</button>
+        <button id="mode-register" role="tab" aria-selected="false" aria-controls="auth-form" tabindex="-1">注册开店</button>
+      </div>
+      <form id="auth-form" role="tabpanel" aria-labelledby="mode-login">
+        <label>用户名<input name="login_name" autocomplete="username" minlength="3" maxlength="64" required></label>
+        <label>密码<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+        <button type="submit" id="auth-submit">登录</button>
+      </form>
+      <details>
+        <summary>使用恢复码找回密码</summary>
+        <form id="password-recovery-form">
+          <label>代理用户名<input name="login_name" autocomplete="username" minlength="3" maxlength="64" required></label>
+          <label>恢复码<input name="recovery_code" type="password" autocomplete="off" spellcheck="false" minlength="43" maxlength="43" required></label>
+          <label>新密码<input name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+          <label>确认新密码<input name="confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+          <button type="submit">重置密码</button>
+        </form>
+      </details>
+      </div>
+    </section>
+    <section id="shop" hidden>
+      <h1>店铺概览</h1>
+      <nav class="setup-actions" aria-label="开店与经营">
+        <div><strong>店铺访问</strong><p id="setup-store"></p><a href="#shop-domains">查看域名设置</a>
+          <a id="shop-visit" target="_blank" rel="noopener noreferrer" hidden>打开我的店铺</a></div>
+        <div><strong>网盘配置</strong><p id="setup-account">正在检查账号…</p><a id="setup-account-link" href="#shop-accounts">管理网盘账号</a></div>
+        <div><strong>积分状态</strong><p id="setup-wallet">正在检查积分…</p><a href="#shop-wallet">查看积分明细</a></div>
+      </nav>
+      <div id="panel-dashboard"><span role="status"></span><button type="button" aria-label="重试加载经营数据" hidden>重试</button></div>
+      <p id="dashboard-period"></p>
+      <dl id="dashboard-totals" hidden>
+        <dt>新访客会话</dt><dd id="dashboard-visits"></dd>
+        <dt>代理出链</dt><dd id="dashboard-agent"></dd>
+        <dt>总站兜底</dt><dd id="dashboard-platform"></dd>
+        <dt>原链接交付</dt><dd id="dashboard-original"></dd>
+        <dt>失败 / 待核对</dt><dd id="dashboard-problems"></dd>
+        <dt>净扣积分</dt><dd id="dashboard-net"></dd>
+      </dl>
+      <h2>站内通知 <span id="notification-count"></span></h2>
+      <div id="panel-notifications"><span role="status"></span><button type="button" aria-label="重试加载站内通知" hidden>重试</button></div>
+      <div id="notification-list" aria-live="polite"></div>
+      <div class="form-actions"><button id="notifications-read" type="button" disabled>标记已读</button><button id="notifications-latest" type="button" hidden>最新通知</button><button id="notifications-older" type="button" hidden>更早通知</button></div>
+      <dl><dt>推广域名</dt><dd id="shop-host"></dd><dt>域名状态</dt><dd id="shop-state"></dd><dt>店铺状态</dt><dd id="shop-status"></dd></dl>
+      <h2 id="shop-domains" tabindex="-1">店铺域名</h2>
+      <div id="panel-domains"><span role="status"></span><button type="button" aria-label="重试加载店铺域名" hidden>重试</button></div>
+      <p id="domains-warning" class="error" role="status" hidden>平台域名入口尚未配置，自有域名接入暂不可用。</p>
+      <div id="domain-list" aria-live="polite"></div>
+      <form id="domain-form"><label>自有域名<input name="hostname" maxlength="240" placeholder="shop.example.com" autocomplete="off" required></label><button type="submit" disabled>绑定域名</button></form>
+      <dialog id="domain-confirm-dialog" aria-labelledby="domain-confirm-title"><h2 id="domain-confirm-title">解绑域名</h2><p id="domain-confirm-name"></p><div class="form-actions"><button id="domain-confirm" type="button">确认</button><button id="domain-cancel" type="button">取消</button></div></dialog>
+      <h2 id="shop-wallet" tabindex="-1">积分钱包</h2>
+      <div id="panel-wallet"><span role="status"></span><button type="button" aria-label="重试加载积分钱包" hidden>重试</button></div>
+      <p id="wallet-warning" class="error" role="status" hidden>钱包核对异常，资金操作已暂停，请联系主站。</p>
+      <dl><dt>可用积分</dt><dd id="wallet-available">-</dd><dt>冻结积分</dt><dd id="wallet-reserved">-</dd><dt>领取单价</dt><dd id="wallet-price">-</dd></dl>
+      <table id="wallet-entries"><caption>最近积分流水</caption><thead><tr><th>类型</th><th>可用变动</th><th>冻结变动</th></tr></thead><tbody></tbody></table>
+      <h2>领取记录</h2><p><a href="/agent/reports">完整记录与积分报表</a></p>
+      <div id="panel-deliveries"><span role="status"></span><button type="button" aria-label="重试加载领取记录" hidden>重试</button></div>
+      <div class="delivery-history-table"><table id="delivery-history"><thead><tr><th>时间</th><th>领取编号</th><th>状态</th><th>积分</th></tr></thead><tbody></tbody></table></div>
+      <div class="form-actions"><button id="deliveries-latest" type="button">刷新记录</button><button id="deliveries-older" type="button" hidden>更早记录</button></div>
+      <h2>资源与求片</h2>
+      <details id="resource-inventory"><summary>我的网盘资源</summary>
+        <p role="status" aria-live="polite"></p>
+        <ul></ul>
+        <div class="form-actions"><button type="button" class="inventory-refresh">刷新资源</button><button type="button" class="inventory-back" hidden>上一页</button><button type="button" class="inventory-next" hidden>更早资源</button></div>
+      </details>
+      <details id="request-inventory"><summary>店铺求片记录</summary>
+        <p>由总站处理。访客可在店铺的「我的记录」查看进度。</p>
+        <label>处理状态<select id="request-filter">
+          <option value="">全部状态</option><option value="pending">待处理</option>
+          <option value="completed">已满足</option><option value="ignored">已忽略</option>
+        </select></label>
+        <p role="status" aria-live="polite"></p>
+        <ul></ul>
+        <div class="form-actions"><button type="button" class="inventory-refresh">刷新求片</button><button type="button" class="inventory-back" hidden>上一页</button><button type="button" class="inventory-next" hidden>更早求片</button></div>
+      </details>
+      <h2 id="shop-accounts" tabindex="-1">网盘账号</h2>
+      <div id="panel-accounts"><span role="status"></span><button type="button" aria-label="重试加载网盘账号" hidden>重试</button></div>
+      <p id="account-transfer-platforms"></p>
+      <p id="account-recovery-platforms"></p>
+      <p id="accounts-warning" class="error" role="status" hidden>凭证加密配置未完成，暂不能添加或检测账号，请联系总站。</p>
+      <div id="account-list" aria-live="polite"></div>
+      <button id="account-add" type="button" disabled>添加网盘账号</button>
+      <form id="account-form" hidden>
+        <h3 id="account-form-title">添加网盘账号</h3>
+        <label>网盘平台<select name="cloud_name" required></select></label>
+        <label>账号备注<input name="account_name" maxlength="80" required></label>
+        <button id="account-qr-open" type="button" disabled>扫码授权</button>
+        <p id="account-qr-unavailable" class="error" hidden>当前平台未开放扫码授权，请使用手动凭证。</p>
+        <label>网盘凭证<textarea name="credential" rows="4" maxlength="16384" autocomplete="off" spellcheck="false" required></textarea></label>
+        <label class="checkbox-label"><input name="is_active" type="checkbox" checked>启用账号</label>
+        <div class="form-actions"><button type="submit">保存账号</button><button id="account-cancel" type="button">取消</button></div>
+      </form>
+      <dialog id="account-qr-dialog" aria-labelledby="account-qr-title">
+        <div class="qr-dialog-head"><h2 id="account-qr-title">夸克网盘扫码授权</h2><button type="button" id="account-qr-close" aria-label="取消并关闭授权" title="取消并关闭授权">×</button></div>
+        <p id="account-qr-explanation">使用夸克 APP 扫码并确认后，凭证将临时交给本站。确认绑定后可用于网盘转存与分享。</p>
+        {% if qr_login_demo|default(false) %}<p class="error" id="account-qr-demo">模拟二维码，仅供交互验收，不能用于真实网盘登录。</p>{% endif %}
+        {% if qr_login_preview|default(false) %}<p class="error" id="account-qr-preview">隔离扫码验收：仅授权流程联网，账号检测、搜索和网盘文件操作均未开放。</p>{% endif %}
+        {% if quark_live_acceptance|default(false) %}<p id="account-qr-live-review">{% if quark_live_acceptance.share_only|default(false) %}分享补验：仅核对目录 {{ quark_live_acceptance.directory }} 中已转存的 {{ quark_live_acceptance.file_name }}（{{ quark_live_acceptance.size }} 字节），再尝试生成一次一天有效的分享。不再建目录或转存；前次分享返回错误，本次可能额外保留一条测试分享。{% else %}文件联调：绑定后仅将公开的 {{ quark_live_acceptance.file_name }}（{{ quark_live_acceptance.size }} 字节）转存到新建目录 {{ quark_live_acceptance.directory }}，并生成一天有效的测试分享。不会访问其他私人目录。{% endif %}</p>{% endif %}
+        <p id="account-qr-account-name"></p>
+        <p id="account-qr-status" role="status" aria-live="polite"></p>
+        <p id="account-qr-storage-warning" class="error" role="status" hidden>浏览器未允许保存恢复记录，请保持当前页面打开；关闭前先取消授权。</p>
+        <div id="account-qr-code"><img id="account-qr-image" width="220" height="220" alt="夸克扫码登录二维码" hidden></div>
+        <p id="account-qr-expiry"></p><p id="account-qr-nickname" hidden></p>
+        <label id="account-qr-confirmation" class="checkbox-label" hidden><input id="account-qr-confirmed" type="checkbox">确认这是我的网盘账号，并授权本站保存凭证</label>
+        <div class="form-actions"><button id="account-qr-start" type="button">获取二维码</button><button id="account-qr-retry" type="button" hidden>重试请求</button><button id="account-qr-commit" type="button" hidden>确认绑定账号</button></div>
+      </dialog>
+      <dialog id="account-delete-dialog" aria-labelledby="account-delete-title">
+        <h2 id="account-delete-title">删除网盘账号</h2><p id="account-delete-name"></p>
+        <div class="form-actions"><button id="account-delete-confirm" type="button">确认删除</button><button id="account-delete-cancel" type="button">取消</button></div>
+      </dialog>
+      <form id="contact-form"><label>联系方式<input name="contact" maxlength="200"></label><button type="submit">保存联系方式</button></form>
+      <h2>账号安全</h2>
+      <form id="password-form">
+        <label>当前用户名<input name="username" autocomplete="username" readonly></label>
+        <label>原密码<input name="old_password" type="password" autocomplete="current-password" maxlength="128" required></label>
+        <label>新密码<input name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+        <label>确认新密码<input name="confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+        <button type="submit">修改密码</button>
+      </form>
+      <details id="password-recovery-settings">
+        <summary>设置密码恢复码</summary>
+        <p>先生成并妥善保存恢复码。重新生成或修改密码后，旧码失效。</p>
+        <form id="password-recovery-code-form">
+          <label>当前密码<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+          <button type="submit">生成新恢复码</button>
+          <label id="recovery-code-result" hidden>恢复码（仅本次显示）<input readonly autocomplete="off" spellcheck="false"></label>
+        </form>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

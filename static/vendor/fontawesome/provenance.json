@@ -1,0 +1,19 @@
+{
+  "repository": "https://github.com/FortAwesome/Font-Awesome",
+  "release": "6.4.2",
+  "commit": "f0c25837a3fe0e03783b939559e088abcbfb3c4b",
+  "license": "LICENSE.txt",
+  "modifications": "None; original CSS and all referenced WOFF2/TTF files, byte-for-byte.",
+  "sha256": {
+    "LICENSE.txt": "0aa8f86525273b2efa4f40f4272a188e187704252170e979dc06879adf68d43c",
+    "css/all.min.css": "0934b1fc0d3a766d41d3adf5e7a115875e66e98ebba408d965a41cf3d2cb4ab5",
+    "webfonts/fa-brands-400.ttf": "3c8032f4ffc4f6983e26d573cd19d81ca552d192fc1872272caabedfaf502c1c",
+    "webfonts/fa-brands-400.woff2": "014f5f07a5eaa0ab1ba7c1d20ca36aef8d19d9ac2699f02764a4083236981ba8",
+    "webfonts/fa-regular-400.ttf": "ab820353fdf6457334d9b1f367e8eb832f5fbc3c32d4de0d2f526d401e68d2e7",
+    "webfonts/fa-regular-400.woff2": "a103834eebbd8cc33f8261421f8e464b08d3ddbdab53bbd5c7e3c1faab91dd30",
+    "webfonts/fa-solid-900.ttf": "c36a603ad39025d0a0c72d48cb29ba8964865db21160f5c2e2cc6694ed0ba130",
+    "webfonts/fa-solid-900.woff2": "9b7b4e8646c3004f34df4319c1857ce3275b026d5de0b618d9b099ab16c8d1bb",
+    "webfonts/fa-v4compatibility.ttf": "650a1828e241b228726a29adcb49804e51c27554a654224754229811c5b5c6a7",
+    "webfonts/fa-v4compatibility.woff2": "1f76b6c59d9187305589fbee24a00e5e19bfe3e886dee9a2e87fd92802d53af7"
+  }
+}

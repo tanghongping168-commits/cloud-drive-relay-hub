@@ -1,0 +1,66 @@
+{% extends 'admin_layout.html' %}
+{% set active_page = 'distribution' %}
+{% block title %}代理分销管理{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='css/distribution_admin.css') }}">{% endblock %}
+{% block content %}
+<div id="distribution-admin" data-csrf="{{ csrf_token }}">
+  <h1>代理分销</h1><p><a href="/admin/distribution/reports">经营报表与完整历史</a></p>
+  <p id="distribution-message" role="status" aria-live="polite"></p>
+  <div class="distribution-tabs" role="tablist" aria-label="分销管理">
+    <button role="tab" aria-selected="true" data-view="tenants" aria-controls="distribution-tenants">代理店铺</button>
+    <button role="tab" aria-selected="false" data-view="pricing" aria-controls="distribution-pricing" tabindex="-1">计费规则</button>
+    <button role="tab" aria-selected="false" data-view="policy" aria-controls="distribution-policy" tabindex="-1">运营策略</button>
+    <button role="tab" aria-selected="false" data-view="operations" aria-controls="distribution-operations" tabindex="-1">运行状态</button>
+    <button role="tab" aria-selected="false" data-view="recovery" aria-controls="distribution-recovery" tabindex="-1">异常核对</button>
+    <button role="tab" aria-selected="false" data-view="actions" aria-controls="distribution-actions" tabindex="-1">操作审计</button>
+  </div>
+  <section id="distribution-tenants" role="tabpanel">
+    <form id="tenant-filter" class="distribution-toolbar"><input name="q" aria-label="搜索代理或域名" maxlength="100" placeholder="用户名、店铺或域名"><select name="status" aria-label="店铺状态"><option value="">全部状态</option><option value="active">正常</option><option value="suspended">暂停</option></select><button type="submit">查询</button><button type="button" id="tenant-reset">重置</button></form>
+    <div class="distribution-table"><table><thead><tr><th>代理</th><th>推广域名</th><th>状态</th><th>可用积分</th><th>冻结积分</th><th>操作</th></tr></thead><tbody id="tenant-rows"></tbody></table></div>
+    <button type="button" id="tenant-next" hidden>下一页</button>
+  </section>
+  <section id="distribution-pricing" role="tabpanel" hidden>
+    <form id="pricing-form" class="distribution-form"><label>每元兑换积分<input name="points_per_yuan" type="number" min="1" max="1000000000" step="1" required></label><label>每次领取积分<input name="delivery_cost_points" type="number" min="1" max="1000000000" step="1" required></label><label>发布原因<textarea name="reason" minlength="4" maxlength="300" required></textarea></label><button type="submit">发布新版本</button></form>
+    <div class="distribution-table"><table><thead><tr><th>版本</th><th>每元积分</th><th>领取单价</th><th>发布时间</th></tr></thead><tbody id="pricing-rows"></tbody></table></div>
+  </section>
+  <section id="distribution-policy" role="tabpanel" hidden>
+    <p id="policy-version" role="status"></p>
+    <form id="policy-form" class="distribution-form"><label>连续积分不足提示主站（小时）<input name="depleted_notice_hours" type="number" min="1" max="8760" step="1" required></label><label>策略发布原因<textarea name="reason" minlength="4" maxlength="300" required></textarea></label><button type="submit">发布运营策略</button></form>
+    <h2>容量与总站兜底预算</h2>
+    <button id="capacity-refresh" type="button" title="刷新容量策略" aria-label="刷新容量策略"><i class="fas fa-rotate" aria-hidden="true"></i></button>
+    <p id="capacity-version" role="status"></p>
+    <dl id="capacity-usage"></dl>
+    <form id="capacity-form" class="distribution-form">
+      <div id="capacity-fields"></div>
+      <label>容量发布原因<textarea name="reason" minlength="4" maxlength="300" required></textarea></label>
+      <button type="submit">发布容量策略</button>
+    </form>
+    <h2>公开访问预算</h2>
+    <button id="public-access-refresh" type="button" title="刷新访问预算" aria-label="刷新访问预算"><i class="fas fa-rotate" aria-hidden="true"></i></button>
+    <p id="public-access-version" role="status"></p>
+    <dl id="public-access-usage"></dl>
+    <form id="public-access-form" class="distribution-form">
+      <div id="public-access-fields"></div>
+      <label>访问预算发布原因<textarea name="reason" minlength="4" maxlength="300" required></textarea></label>
+      <button type="submit">发布访问预算</button>
+    </form>
+  </section>
+  <section id="distribution-operations" role="tabpanel" hidden>
+    <button type="button" id="operations-refresh" title="刷新运行状态"><i class="fas fa-rotate" aria-hidden="true"></i> 刷新</button><dl id="operations-summary"></dl>
+    <div class="distribution-table"><table><thead><tr><th>任务状态</th><th>数量</th></tr></thead><tbody id="operations-rows"></tbody></table></div>
+    <h2>进程与积压检查</h2>
+    <p id="operations-health" role="status" aria-live="polite"></p>
+    <ul id="operations-alerts"></ul>
+    <div class="distribution-table"><table><thead><tr><th>进程</th><th>状态</th><th>最近完成循环</th><th>异常次数</th></tr></thead><tbody id="worker-health-rows"></tbody></table></div>
+    <dl id="operations-metrics"></dl>
+    <h2>通知隔离队列</h2>
+    <div class="distribution-table"><table><thead><tr><th>事件编号</th><th>租户</th><th>类型</th><th>原因</th><th>尝试次数</th></tr></thead><tbody id="quarantine-rows"></tbody></table></div>
+    <button id="quarantine-next" type="button" hidden>更早事件</button>
+    <form id="notification-retry-form" class="distribution-form"><label>隔离事件<select name="event_id" required></select></label><label>重试原因<textarea name="reason" minlength="4" maxlength="300" required></textarea></label><button type="submit">重试通知</button></form>
+  </section>
+  {% include 'distribution/_recovery.html' %}
+  <section id="distribution-actions" role="tabpanel" hidden><button type="button" id="actions-refresh">刷新审计</button><div class="distribution-table"><table><thead><tr><th>时间</th><th>管理员</th><th>操作</th><th>对象</th><th>原因</th></tr></thead><tbody id="actions-rows"></tbody></table></div></section>
+  <dialog id="tenant-detail" aria-labelledby="tenant-detail-title"><div class="distribution-dialog-head"><h2 id="tenant-detail-title">代理详情</h2><button type="button" id="detail-close" aria-label="关闭代理详情" title="关闭"><i class="fas fa-times" aria-hidden="true"></i></button></div><p id="detail-message" role="status" aria-live="polite"></p><div id="detail-data"></div><form id="status-form" class="distribution-form"><label>状态操作原因<textarea name="reason" minlength="4" maxlength="300" required></textarea></label><button type="submit" id="status-submit">暂停店铺</button></form><form id="adjustment-form" class="distribution-form"><label>调整积分<input name="amount" type="number" min="-1000000000" max="1000000000" step="1" required></label><label>积分调整原因<textarea name="reason" minlength="4" maxlength="300" required></textarea></label><button type="submit">确认调整积分</button></form><h3>最近积分流水</h3><div class="distribution-table"><table><thead><tr><th>类型</th><th>可用变动</th><th>冻结变动</th></tr></thead><tbody id="detail-entries"></tbody></table></div><h3>最近领取</h3><div class="distribution-table"><table><thead><tr><th>状态</th><th>归属</th><th>积分</th><th>时间</th></tr></thead><tbody id="detail-deliveries"></tbody></table></div></dialog>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='js/distribution_recovery.js') }}" defer></script><script src="{{ url_for('static',filename='js/distribution_admin.js') }}" defer></script>{% endblock %}

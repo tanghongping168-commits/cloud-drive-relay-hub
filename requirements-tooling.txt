@@ -1,0 +1,3 @@
+# Isolated audit/lock generation tools; never install into the application env.
+pip-audit==2.10.1
+uv==0.13.4

@@ -1,0 +1,66 @@
+async (page) => {
+  const origin=new URL(page.url()).origin,errors=[],assert=(ok,message)=>{if(!ok)throw new Error(message);};
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.context().clearCookies();await page.setViewportSize({width:1440,height:1000});
+  await page.goto(origin+"/login",{waitUntil:"domcontentloaded"});
+  await page.locator("input[name=username]").fill("admin");await page.locator("input[name=password]").fill("Admin-Isolated-Review-2026");
+  await page.locator("button[type=submit]").click();await page.waitForURL(url=>!url.pathname.includes("login"));
+  await page.goto(origin+"/admin/distribution",{waitUntil:"domcontentloaded"});
+  await page.getByRole("tab",{name:"运营策略",exact:true}).click();
+  const custom=page.locator("#capacity-form input[name=override_RUNNING_GLOBAL]"),running=page.locator("#capacity-form input[name=RUNNING_GLOBAL]");
+  await page.waitForFunction(()=>!document.querySelector("#capacity-form input[name=override_RUNNING_GLOBAL]").disabled);
+  const initial=await page.evaluate(async()=>await(await fetch("/admin/api/distribution/capacity")).json());
+  assert(await page.locator("#capacity-fields legend").evaluateAll(xs=>xs.length===6&&xs.every(x=>x.getBoundingClientRect().height>0)),"Capacity labels hidden by global styles");
+  assert(initial.data.limits.every(item=>item.override===null),"Demo capacity is not at deployment defaults");
+  const version=initial.data.version;
+  assert(await running.isDisabled(),"Deployment default remains editable without custom switch");
+  await custom.check();await running.fill("1");
+  await page.locator("#capacity-form textarea[name=reason]").fill("隔离验收收紧并发限制");
+  let lost=false,failRefresh=false,posts=0;
+  await page.route("**/admin/api/distribution/capacity",async route=>{
+    if(route.request().method()==="POST"){
+      posts++;
+      if(!lost){lost=true;await route.fetch();await route.abort("failed");}else await route.continue();
+    }else if(failRefresh){
+      failRefresh=false;await route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({success:false,message:"隔离注入列表刷新失败"})});
+    }else await route.continue();
+  });
+  await page.locator("#capacity-form button[type=submit]").click();
+  await page.waitForFunction(()=>!document.querySelector("#capacity-form button[type=submit]").disabled);
+  assert(await running.isDisabled()&&await custom.isDisabled(),"Uncertain policy can be edited");
+  await page.locator("#capacity-form button[type=submit]").click();
+  await page.waitForFunction(version=>document.querySelector("#capacity-version").textContent==="容量版本 "+version&&!document.querySelector("#capacity-form button[type=submit]").disabled,version+1);
+  const saved=await page.evaluate(async()=>await(await fetch("/admin/api/distribution/capacity")).json());
+  assert(saved.data.version===version+1,"Lost response duplicated version");
+  assert(saved.data.limits.find(item=>item.name==="RUNNING_GLOBAL").effective===1,"Running override not effective");
+  await page.reload({waitUntil:"domcontentloaded"});await page.getByRole("tab",{name:"运营策略",exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector("#capacity-form input[name=RUNNING_GLOBAL]").value==="1"&&!document.querySelector("#capacity-form input[name=RUNNING_GLOBAL]").disabled);
+  const budgetCustom=page.locator("#capacity-form input[name=override_MAIN_JOBS_PER_UTC_DAY]");
+  await budgetCustom.check();await page.locator("#capacity-form input[name=MAIN_JOBS_PER_UTC_DAY]").fill("0");
+  await page.locator("#capacity-form textarea[name=reason]").fill("隔离验收关闭新增总站转存预算");
+  failRefresh=true;
+  await page.locator("#capacity-form button[type=submit]").click();
+  await page.locator("#distribution-message").filter({hasText:"隔离注入列表刷新失败"}).waitFor();
+  const postCount=posts;
+  await page.locator("#capacity-form button[type=submit]").click();
+  await page.waitForFunction(version=>document.querySelector("#capacity-version").textContent==="容量版本 "+version&&!document.querySelector("#capacity-form button[type=submit]").disabled,version+2);
+  assert(posts===postCount,"Refresh failure resent committed mutation");
+  const zero=await page.evaluate(async()=>await(await fetch("/admin/api/distribution/capacity")).json());
+  assert(zero.data.limits.find(item=>item.name==="MAIN_JOBS_PER_UTC_DAY").effective===0,"Zero budget ignored");
+  assert(zero.data.usage.main_budget_remaining==="0","Remaining budget not clamped at zero");
+  await page.locator("#capacity-version").scrollIntoViewIfNeeded();
+  await page.screenshot({path:"output/playwright/distribution-capacity-desktop.png",fullPage:true});
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForFunction(()=>document.querySelector("#sidebar").getBoundingClientRect().right<=1);
+  await page.locator("#capacity-version").scrollIntoViewIfNeeded();
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Mobile capacity overflow");
+  await page.screenshot({path:"output/playwright/distribution-capacity-mobile.png",fullPage:true});
+  await custom.uncheck();await budgetCustom.uncheck();
+  await page.locator("#capacity-form textarea[name=reason]").fill("隔离验收恢复部署容量策略");
+  await page.locator("#capacity-form button[type=submit]").click();
+  await page.waitForFunction(version=>document.querySelector("#capacity-version").textContent==="容量版本 "+version&&!document.querySelector("#capacity-form button[type=submit]").disabled,version+3);
+  const restored=await page.evaluate(async()=>await(await fetch("/admin/api/distribution/capacity")).json());
+  assert(restored.data.version===version+3&&restored.data.limits.every(item=>item.override===null&&item.effective===item.ceiling),"Capacity defaults not restored");
+  assert(errors.length===0,errors.join(";"));
+  return {passed:true,lostResponseReplay:true,refreshFailureNoRepeat:true,hotLimit:true,zeroMainBudget:true,persisted:true,defaultsRestored:true,browserErrors:errors.length,liveCapacityAcceptance:false};
+}

@@ -1,0 +1,29 @@
+<section id="distribution-recovery" role="tabpanel" hidden>
+  <button type="button" id="recovery-refresh" title="刷新异常任务"><i class="fas fa-rotate" aria-hidden="true"></i> 刷新</button>
+  <h2>转存结果待核对</h2>
+  <div class="distribution-table"><table><thead><tr><th>任务编号</th><th>归属</th><th>网盘</th><th>账号</th><th>原因</th><th>更新时间</th><th>操作</th></tr></thead><tbody id="recovery-transfer-rows"></tbody></table></div>
+  <button type="button" id="recovery-transfer-next" hidden>更早转存</button>
+  <h2>清理结果待核对</h2>
+  <div class="distribution-table"><table><thead><tr><th>资源编号</th><th>归属</th><th>原因</th><th>更新时间</th><th>操作</th></tr></thead><tbody id="recovery-cleanup-rows"></tbody></table></div>
+  <button type="button" id="recovery-cleanup-next" hidden>更早清理</button>
+  <h2>保存文件与孤儿核对</h2>
+  <p>保留部分保存、分享失败和历史核对后的文件留证。文件有引用、归属不明或不足七天时，不允许自动删除；清理审批十五分钟有效，需先核实当前文件内容与归属。登记已有分享不会追扣历史领取。</p>
+  <div class="distribution-table"><table><thead><tr><th>留证编号</th><th>归属</th><th>网盘</th><th>账号</th><th>核对状态</th><th>保存时间</th><th>操作</th></tr></thead><tbody id="recovery-orphan-rows"></tbody></table></div>
+  <button type="button" id="recovery-orphan-next" hidden>更早保存文件</button>
+  <h2>缺少远端标识的操作</h2>
+  <p>返回丢失和历史任务保留人工核对入口。补录标识只作为候选留证，不自动重试转存、补扣积分或取得删除权限。</p>
+  <div class="distribution-table"><table><thead><tr><th>任务编号</th><th>归属</th><th>网盘</th><th>账号</th><th>核对状态</th><th>更新时间</th><th>操作</th></tr></thead><tbody id="recovery-remote-rows"></tbody></table></div>
+  <button type="button" id="recovery-remote-next" hidden>更早未知操作</button>
+  <dialog id="recovery-dialog" aria-labelledby="recovery-title">
+    <div class="distribution-dialog-head"><h2 id="recovery-title">人工核对</h2><button id="recovery-close" type="button" aria-label="关闭核对" title="关闭"><i class="fas fa-times" aria-hidden="true"></i></button></div>
+    <p id="recovery-message" role="status" aria-live="polite"></p><dl id="recovery-detail"></dl>
+    <form id="recovery-form" class="distribution-form">
+      <label>已核实的整批结果<select name="outcome" required><option value="">选择核对结果</option></select></label>
+      <fieldset id="recovery-evidence" hidden><legend>对应账号中的完整转存结果</legend><label>文件 ID 或 ID 列表<textarea name="file_id" maxlength="8192"></textarea></label><label>新分享链接（仅补录候选文件时可留空）<input name="share_link" type="url" maxlength="4096" autocomplete="off"></label><label>资源名称<input name="resource_name" maxlength="1024"></label><label>凭证代际<input name="generation" type="number" readonly></label></fieldset>
+      <label>核对依据与原因<textarea name="reason" minlength="4" maxlength="300" required></textarea></label>
+      <label>再次输入对象编号<input name="confirmation" maxlength="128" autocomplete="off" required></label>
+      <label class="recovery-checkbox"><input name="reviewed" type="checkbox" required>已在对应物理网盘账号核实整批结果，非超时推测或部分结果</label>
+      <button type="submit">提交核对结果</button>
+    </form>
+  </dialog>
+</section>

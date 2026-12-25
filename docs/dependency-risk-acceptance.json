@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "BRACES-BUILD-20261021",
+  "status": "resolved_by_dependency_removal",
+  "resolved_on": "2026-10-21",
+  "resolution": "Owner authorized Tailwind 4 migration. Braces and all importing glob/watcher packages were removed from the build dependency tree. Historical findings and snapshots below are retained, but no longer authorize any audit exception. Current mandatory zero-advisory policy: docs/node-build-policy.json.",
+  "accepted_on": "2026-10-21",
+  "decision": "Project owner accepted temporary controlled build-only mitigation in this thread; retain raw alerts and follow upstream fixes.",
+  "advisory": {
+    "source": 1240992,
+    "name": "braces",
+    "dependency": "braces",
+    "title": "braces vulnerable to stack-exhaustion denial of service through deeply nested patterns",
+    "url": "https://github.com/advisories/GHSA-vfj7-8cjw-p6xm",
+    "severity": "high",
+    "cwe": ["CWE-674"],
+    "cvss": {"score": 7.5, "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"},
+    "range": "<=3.0.3"
+  },
+  "packages": {
+    "braces": {"version": "3.0.3", "via": [], "range": "*"},
+    "chokidar": {"version": "3.6.0", "via": ["braces"], "range": "2.0.0 - 3.6.0"},
+    "fast-glob": {"version": "3.3.3", "via": ["micromatch"], "range": "*"},
+    "micromatch": {"version": "4.0.8", "via": ["braces"], "range": ">=0.2.0"},
+    "tailwindcss": {"version": "3.4.17", "via": ["chokidar", "fast-glob", "micromatch"], "range": "<=0.0.0-oxide-insiders.ff2c25f || 2.1.0-canary.1 - 3.4.19"}
+  },
+  "snapshots": {
+    "package.json": "132f50a4b07f7e246d93bc98a9d8d899eefee7b36597b5bf7f8d1a9e6150284c",
+    "package-lock.json": "600af184ef20e4f25d4c0d879b3676cf8bf59c803f259bf757b110f1749df5a3",
+    "scripts/build_css.cjs": "e7ab3c1319a62a2a5ac7c978af632a6ec59eb254627aeac0a902297bf250947a",
+    "tailwind.config.cjs": "1afb43506a54028425212bb4c84193e095b16d1f59c58e3984bf0261245b5090",
+    "tailwind.public.config.cjs": "bfe6f47b7b692f9fa0e14ca49ccac308a37a16b818d19895bf5401d1dbfe9a88",
+    "assets/tailwind.css": "cc1a7ad0d019ddb1d32d0ecb588ba0ac26ce41d8625dd6c366348b25f83a28ec",
+    ".dockerignore": "e22acf73b83e991fe6b0f12d1c77aff37b3b653a6482ea69b499ef67b714942d",
+    "Dockerfile": "de496797720cb8ae0b000293ccccbcbcfe0cd1a501d598ea94805a7a6e6859f9",
+    "deploy/Dockerfile.distribution": "7237bdbb9c000b67674b20333acd67acae95ce903a28df764763db0d23f3862a",
+    "scripts/braces_patch.cjs": "c5bd3ebebd9e81e8158226d5146e6c60f37612e2bdd9931fbb46267b8e5a75f5"
+  },
+  "local_patch": {"id": "BRACES-DEPTH-20261021", "upstream_fixed": false, "scope": "Verified depth guards applied only during explicit CSS build or npm pretest. Does not silence the original registry advisory or approve a production release."},
+  "review_conditions": "Re-review on a new advisory, changed advisory details, dependency tree, build boundary, runtime reachability, or upstream fix. Never auto-upgrade or equate this decision with production release approval.",
+  "follow_up": "The unsolicited weekly automation braces was deleted at the project owner's request on 2026-10-21. No scheduled follow-up remains; upstream review is manual during explicitly requested maintenance."
+}

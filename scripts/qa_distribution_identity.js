@@ -1,0 +1,47 @@
+async (page) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  const base = "http://127.0.0.1:5006/agent";
+  const login = "review." + Date.now();
+  const password = "Isolated-Review-Password-2026";
+  const replacement = "Isolated-Replacement-Password-2026";
+  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  await page.context().clearCookies();
+  await page.setViewportSize({width: 1440, height: 1000});
+  await page.goto(base);
+  await page.getByRole("tab", {name: "注册开店"}).click();
+  await page.getByRole("textbox", {name: "用户名", exact: true}).fill(login);
+  await page.getByRole("textbox", {name: "密码", exact: true}).fill(password);
+  await page.getByRole("button", {name: "注册开店", exact: true}).click();
+  await page.getByRole("heading", {name: "店铺概览"}).waitFor();
+  assert(await page.getByText("域名接入待完成", {exact: true}).isVisible(), "Unverified domain was presented as ready");
+  await page.getByRole("textbox", {name: "联系方式", exact: true}).fill("review-contact");
+  await page.getByRole("button", {name: "保存联系方式", exact: true}).click();
+  await page.getByRole("status").filter({hasText: "联系方式已保存"}).waitFor();
+  await page.reload();
+  await page.getByRole("heading", {name: "店铺概览"}).waitFor();
+  await page.locator("#wallet-available").filter({hasText: /^0$/}).waitFor();
+  assert(await page.locator("#wallet-reserved").textContent() === "0", "Initial wallet reservation is not zero");
+  assert(await page.locator("#wallet-entries").getByText("暂无流水", {exact: true}).isVisible(), "Initial ledger is not empty");
+  assert(await page.getByRole("textbox", {name: "联系方式", exact: true}).inputValue() === "review-contact", "Contact did not persist");
+  assert(await page.locator("header img").evaluate((img) => img.complete && img.naturalWidth > 0), "Brand asset failed");
+  await page.screenshot({path: "output/playwright/distribution-identity-desktop.png", fullPage: true});
+  await page.setViewportSize({width: 390, height: 844});
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Mobile horizontal overflow");
+  await page.screenshot({path: "output/playwright/distribution-identity-mobile.png", fullPage: true});
+  await page.getByRole("textbox", {name: "原密码", exact: true}).fill(password);
+  await page.getByRole("textbox", {name: "新密码", exact: true}).fill(replacement);
+  await page.getByRole("textbox", {name: "确认新密码", exact: true}).fill(replacement);
+  await page.getByRole("button", {name: "修改密码", exact: true}).click();
+  await page.getByRole("status").filter({hasText: "密码已修改，请重新登录"}).waitFor();
+  await page.getByRole("textbox", {name: "用户名", exact: true}).fill(login);
+  await page.getByRole("textbox", {name: "密码", exact: true}).fill(replacement);
+  await page.getByRole("button", {name: "登录", exact: true}).click();
+  await page.getByRole("heading", {name: "店铺概览"}).waitFor();
+  await page.getByRole("button", {name: "退出登录", exact: true}).click();
+  await page.getByRole("tab", {name: "登录", exact: true}).waitFor();
+  assert(errors.length === 0, "Browser errors: " + errors.join("; "));
+  return {passed: true, registration: true, contactPersistence: true, wallet: true,
+    passwordChange: true, relogin: true, logout: true, mobileOverflow: false, browserErrors: errors.length};
+}

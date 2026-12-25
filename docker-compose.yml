@@ -1,0 +1,53 @@
+services:
+  pan-relay:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pan-relay:latest
+    container_name: pan-relay
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5004:5004"
+    volumes:
+      # 持久化挂载 SQLite 数据库目录（确保容器重启/升级时数据不丢失）
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./themes:/app/themes
+      - ./templates:/app/templates
+      - ./static:/app/static
+      - ./src:/app/src
+      - ./app.py:/app/app.py
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - PORT=5004
+      - PAN_RELAY_LOCAL_CONTAINER=1
+      - TZ=Asia/Shanghai
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?Set a local administrator password}
+      - SECRET_KEY=${SECRET_KEY:?Set a local signing secret}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5004/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+  scheduler:
+    image: pan-relay:latest
+    restart: unless-stopped
+    command: ["python", "run_scheduler.py"]
+    depends_on:
+      pan-relay:
+        condition: service_healthy
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./src:/app/src
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - TZ=Asia/Shanghai
+    healthcheck:
+      disable: true

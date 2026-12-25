@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.ico') }}" type="image/x-icon">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind-public.css') }}?v=20261021-tw4">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}?v=6.4.2">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    {% block head %}{% endblock %}
+    <style>
+        body {
+            font-size: 0.95rem;
+            font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+            min-width: 320px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #0f172a;
+            background:
+                radial-gradient(circle at top left, rgba(245, 191, 96, 0.18), transparent 34%),
+                radial-gradient(circle at top right, rgba(100, 116, 139, 0.14), transparent 26%),
+                linear-gradient(180deg, #fbfcfe 0%, #f5f7fb 42%, #eef2f7 100%);
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+            background-size: 48px 48px;
+            mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.26), transparent 78%);
+        }
+
+        .container-fluid-custom {
+            max-width: 1240px;
+            padding: 0 20px;
+            margin: auto;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .footer-container {
+            margin-top: auto;
+        }
+
+        .footer-copyright {
+            text-align: center;
+            padding: 22px 0 30px;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+
+        .footer-copyright .frontend-copyright-text {
+            margin: 8px 0 0;
+            color: #94a3b8;
+            font-size: 0.75rem;
+        }
+
+        .footer-copyright a {
+            color: #de9f2d;
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .footer-copyright a:hover {
+            color: #b7791f;
+        }
+
+        .footer-divider {
+            margin: 0 8px;
+            color: #94a3b8;
+        }
+
+        /* 顶部导航栏与 GitHub Star 徽章 */
+        .public-top-nav {
+            position: relative;
+            z-index: 50;
+            padding: 16px 0 6px;
+        }
+
+        .github-star-pill {
+            display: inline-flex;
+            align-items: stretch;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 500;
+            border-radius: 9999px;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+            color: #1e293b;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .github-star-pill:hover {
+            border-color: rgba(222, 159, 45, 0.55);
+            box-shadow: 0 6px 20px rgba(222, 159, 45, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
+            transform: translateY(-1.5px);
+            color: #0f172a;
+        }
+
+        .github-pill-left {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 11px;
+            color: #1e293b;
+            font-size: 0.92rem;
+            background: rgba(241, 245, 249, 0.65);
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+            transition: background 0.2s;
+        }
+
+        .github-star-pill:hover .github-pill-left {
+            background: rgba(241, 245, 249, 0.95);
+        }
+
+        .request-resource-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            background: rgba(255, 255, 255, 0.9);
+            color: #1e293b;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+        }
+
+        .request-resource-pill:hover {
+            border-color: rgba(222, 159, 45, 0.6);
+            color: #b7791f;
+            box-shadow: 0 6px 18px rgba(222, 159, 45, 0.15);
+            transform: translateY(-1.5px);
+        }
+
+        .request-resource-pill:active {
+            transform: translateY(0);
+        }
+
+        .site-announcement-bell {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9);
+            color: #475569;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+            cursor: pointer;
+            transition: color .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+        }
+
+        .site-announcement-bell:hover {
+            color: #b7791f;
+            border-color: rgba(222, 159, 45, 0.6);
+            box-shadow: 0 6px 18px rgba(222, 159, 45, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .site-announcement-bell i { font-size: 15px; }
+        .site-announcement-bell .announcement-dot {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 8px;
+            height: 8px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            background: #ef4444;
+        }
+
+        .announcement-modal-dialog { width: min(calc(100vw - 32px), 480px); }
+        .announcement-modal-content { border-radius: 18px; }
+        .announcement-modal-content .modal-header { padding: 16px 20px; }
+        .announcement-modal-title { display: flex; align-items: center; gap: 9px; }
+        .announcement-modal-title i { color: #d99a2b; }
+        .announcement-modal-body {
+            color: #475569;
+            font-size: .92rem;
+            line-height: 1.8;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+        }
+        .announcement-modal-content .modal-footer { justify-content: flex-end; }
+
+        .github-pill-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 11px 6px 9px;
+            color: #475569;
+        }
+
+        .github-pill-right .star-icon {
+            color: #f59e0b;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .github-star-pill:hover .star-icon {
+            transform: scale(1.22) rotate(12deg);
+        }
+
+        .github-star-count {
+            font-weight: 700;
+            color: #0f172a;
+            font-variant-numeric: tabular-nums;
+            min-width: 14px;
+            text-align: center;
+        }
+
+        /* 免责声明弹窗优化 */
+        .disclaimer-modal-dialog {
+            max-width: 540px;
+            width: calc(100% - 32px);
+            margin: 1.5rem auto;
+        }
+
+        .disclaimer-modal-content {
+            border-radius: 20px;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.2);
+            overflow: hidden;
+        }
+
+        .disclaimer-modal-content .modal-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .disclaimer-modal-content .modal-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .disclaimer-modal-body {
+            padding: 18px 20px 14px;
+            font-size: 0.84rem;
+            color: #334155;
+            line-height: 1.6;
+            max-height: 65vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(203, 213, 225, 0.8) transparent;
+        }
+
+        .disclaimer-modal-body::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .disclaimer-modal-body::-webkit-scrollbar-thumb {
+            background: rgba(203, 213, 225, 0.8);
+            border-radius: 4px;
+        }
+
+        .disclaimer-intro {
+            margin-bottom: 10px;
+            color: #475569;
+            font-size: 0.84rem;
+        }
+
+        .disclaimer-star-box {
+            margin: 10px 0 14px;
+            padding: 8px 12px 8px 14px;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 12px;
+            background: rgba(248, 250, 252, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .disclaimer-repo-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #1e293b;
+            font-weight: 600;
+            font-size: 0.88rem;
+            text-decoration: none;
+            transition: color 0.15s ease;
+        }
+
+        .disclaimer-repo-link:hover {
+            color: #0f172a;
+            text-decoration: underline;
+        }
+
+        .disclaimer-star-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            border-radius: 8px;
+            border: 1px solid rgba(222, 159, 45, 0.35);
+            background: rgba(255, 248, 235, 0.95);
+            color: #b7791f;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .disclaimer-star-btn i {
+            color: #f59e0b;
+        }
+
+        .disclaimer-star-btn:hover {
+            background: #f5bf60;
+            color: #0f172a;
+            border-color: #f5bf60;
+            transform: translateY(-1px);
+        }
+
+        .disclaimer-note-block {
+            margin: 10px 0 4px;
+            padding: 14px;
+            border: 1px solid rgba(245, 191, 96, 0.28);
+            border-radius: 14px;
+            background: linear-gradient(180deg, rgba(255, 251, 235, 0.75), rgba(255, 255, 255, 0.85));
+        }
+
+        .disclaimer-config-text {
+            margin: 0;
+            white-space: pre-line;
+        }
+
+        .disclaimer-list {
+            margin: 0;
+            padding: 0;
+            list-style: decimal;
+            font-size: 0.8rem;
+            color: #475569;
+            line-height: 1.65;
+        }
+
+        .disclaimer-list li {
+            margin-bottom: 6px;
+            padding-left: 2px;
+        }
+
+        .disclaimer-list li strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+
+        .disclaimer-list li:last-child {
+            margin-bottom: 0;
+        }
+
+        .disclaimer-modal-content .modal-footer {
+            padding: 12px 18px;
+            border-top: 1px solid rgba(226, 232, 240, 0.8);
+            background: rgba(248, 250, 252, 0.6);
+            display: flex;
+            justify-content: center;
+        }
+
+        .disclaimer-confirm-btn {
+            min-width: 130px;
+            border-radius: 8px;
+            font-weight: 500;
+            padding: 6px 20px;
+            font-size: 0.84rem;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            transition: all 0.2s ease;
+        }
+
+        .disclaimer-confirm-btn:hover {
+            background: #e2e8f0;
+            border-color: #94a3b8;
+            color: #0f172a;
+        }
+
+        @media (max-width: 540px) {
+            .container-fluid-custom {
+                padding: 0 14px;
+            }
+
+            .public-top-nav {
+                padding: 12px 0 4px;
+            }
+
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="public-top-nav">
+        <div class="container-fluid-custom flex justify-between items-center">
+            <div class="public-nav-left">
+                <!-- 预留左侧区域，保持搜索区干净居中 -->
+            </div>
+            <div class="public-nav-right flex items-center gap-2">
+                {% if frontend_announcement.enabled and frontend_announcement.text %}
+                <button type="button" class="site-announcement-bell" data-ui-modal-target="#siteAnnouncementModal"
+                    aria-label="查看站点公告" title="站点公告">
+                    <i class="fas fa-bell" aria-hidden="true"></i>
+                    <span class="announcement-dot" aria-hidden="true"></span>
+                </button>
+                {% endif %}
+                {% if enable_resource_request %}
+                <button type="button" id="openResourceRequestBtn" class="request-resource-pill" title="告诉我们你想找的资源"
+                    aria-label="求片 / 提交需求">
+                    <i class="fas fa-comment-dots text-amber-500"></i>
+                    <span class="pill-text">求片</span>
+                </button>
+                {% endif %}
+                {% if enable_frontend_github %}
+                <a href="https://github.com/ucmao/pan-relay" target="_blank" rel="noopener noreferrer"
+                    class="github-star-pill" title="前往 Pan-Relay GitHub 仓库" aria-label="前往 Pan-Relay GitHub 仓库，点亮 Star">
+                    <span class="github-pill-left">
+                        <i class="fab fa-github" aria-hidden="true"></i>
+                    </span>
+                    <span class="github-pill-right">
+                        <i class="fas fa-star star-icon"></i>
+                        <span id="githubStarCount" class="github-star-count">...</span>
+                    </span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    {% block content %}{% endblock %}
+
+    <div class="footer-container">
+        <div class="container-fluid-custom">
+            <div class="footer-copyright">
+                {% include "_friend_links.html" %}
+                {% if enable_frontend_footer_text and frontend_footer_text %}
+                    {% if frontend_disclaimer_text %}
+                    <a id="disclaimerLink" role="button">{{ frontend_footer_text }}</a>
+                    {% else %}
+                    <span>{{ frontend_footer_text }}</span>
+                    {% endif %}
+                {% elif frontend_disclaimer_text %}
+                    <a id="disclaimerLink" role="button">免责声明</a>
+                {% endif %}
+                {% if enable_frontend_copyright and frontend_copyright_text %}<p class="frontend-copyright-text">{{ frontend_copyright_text }}</p>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if frontend_disclaimer_text %}
+    <div class="modal fade" id="disclaimerModal" tabindex="-1" aria-labelledby="disclaimerModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered disclaimer-modal-dialog">
+            <div class="modal-content disclaimer-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="disclaimerModalLabel">本站原理</h5>
+                    <button type="button" class="btn-close" data-ui-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body disclaimer-modal-body">
+                    <div class="disclaimer-note-block">
+                        <p class="disclaimer-config-text">{{ frontend_disclaimer_text }}</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm disclaimer-confirm-btn"
+                        data-ui-dismiss="modal">我知道了</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if frontend_announcement.enabled and frontend_announcement.text %}
+    <div class="modal fade" id="siteAnnouncementModal" tabindex="-1" aria-labelledby="siteAnnouncementModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered announcement-modal-dialog">
+            <div class="modal-content announcement-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title announcement-modal-title" id="siteAnnouncementModalLabel">
+                        <i class="fas fa-bell" aria-hidden="true"></i>站点公告
+                    </h5>
+                    <button type="button" class="btn-close" data-ui-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body announcement-modal-body">{{ frontend_announcement.text }}</div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm disclaimer-confirm-btn"
+                        data-ui-dismiss="modal">知道了</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+    {% if enable_frontend_github %}
+    <script>
+        // GitHub Star 计数器异步加载与缓存
+        (function () {
+            const starEl = document.getElementById('githubStarCount');
+            if (!starEl) return;
+
+            const CACHE_KEY = 'pan_relay_star_count';
+            const CACHE_TIME_KEY = 'pan_relay_star_time';
+            const TTL = 30 * 60 * 1000; // 30 分钟本地缓存
+
+            function formatStars(count) {
+                const num = Number(count);
+                if (isNaN(num)) return '--';
+                if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
+                return String(num);
+            }
+
+            const cachedCount = localStorage.getItem(CACHE_KEY);
+            const cachedTime = localStorage.getItem(CACHE_TIME_KEY);
+
+            if (cachedCount && cachedTime && (Date.now() - Number(cachedTime) < TTL)) {
+                starEl.textContent = formatStars(cachedCount);
+                return;
+            }
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 1500);
+
+            fetch('https://api.github.com/repos/ucmao/pan-relay', { signal: controller.signal })
+                .then(res => {
+                    clearTimeout(timeoutId);
+                    if (!res.ok) throw new Error('Network error');
+                    return res.json();
+                })
+                .then(data => {
+                    if (typeof data.stargazers_count === 'number') {
+                        localStorage.setItem(CACHE_KEY, data.stargazers_count);
+                        localStorage.setItem(CACHE_TIME_KEY, String(Date.now()));
+                        starEl.textContent = formatStars(data.stargazers_count);
+                    } else {
+                        starEl.textContent = cachedCount ? formatStars(cachedCount) : '--';
+                    }
+                })
+                .catch(() => {
+                    clearTimeout(timeoutId);
+                    starEl.textContent = cachedCount ? formatStars(cachedCount) : '--';
+                });
+        })();
+    </script>
+    {% endif %}
+    <script src="{{ url_for('static', filename='js/utils.js') }}?v=20261019"></script>
+    {% block scripts %}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const disclaimerLink = document.getElementById('disclaimerLink');
+
+            if (disclaimerLink) {
+                disclaimerLink.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    window.AppUI?.openModal('disclaimerModal');
+                });
+            }
+        });
+    </script>
+    {% endblock %}
+</body>
+
+</html>

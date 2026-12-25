@@ -1,0 +1,19 @@
+# Test the production filesystem with installation tools added only for lock tests.
+ARG APPLICATION_BUILD_IMAGE
+ARG PRODUCTION_IMAGE
+FROM ${APPLICATION_BUILD_IMAGE} AS test-tools
+FROM ${PRODUCTION_IMAGE}
+WORKDIR /app
+# Same application wheels, plus pip/setuptools solely for offline lock tests.
+COPY --from=test-tools /usr/local/lib/python3.11/site-packages/ /usr/local/lib/python3.11/site-packages/
+COPY tests/ ./tests/
+COPY docs/ ./docs/
+COPY deploy/ ./deploy/
+COPY .github/ ./.github/
+COPY assets/ ./assets/
+COPY scripts/ ./scripts/
+COPY README.md Dockerfile .dockerignore package.json package-lock.json requirements-tooling.txt requirements-tooling.lock ./
+COPY requirements.txt requirements.lock requirements-build.txt requirements-build.lock ./
+ENV PYTHON_DOTENV_DISABLED=1 CHECK_OUTPUT_DIR=/tmp/pan-release-checks
+ENTRYPOINT ["python", "scripts/run_checks.py"]
+CMD []
